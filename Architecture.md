@@ -157,8 +157,26 @@ All buffer-local. This is the only layer that:
 - Calls `vim.ui.input`
 - Calls `vim.ui.select`
 
-LSP-compatible overrides registered here (`gd`, `K`, `gr`, `gR`, `<C-k>`)
-so standard navigation muscle memory works in Lisp buffers.
+### LSP-first routing
+
+`gd`, `K`, `gr`, `<C-k>` are registered as Swank fallbacks only when no LSP
+client is attached at the time the buffer opens. If an LSP attaches later its
+keymaps naturally overwrite these (last writer wins for buffer-local keymaps).
+`LspDetach` is listened to on the buffer; when the last client leaves the
+Swank fallbacks are re-registered.
+
+`gR` (call hierarchy / callers) follows the same pattern as the others — Swank fallback when no LSP is attached, LSP-owned when one is.
+
+| Keymap | When LSP attached | When no LSP |
+|--------|-------------------|-------------|
+| `gd` | LSP owns it | `client.find_definition(sym)` |
+| `K` | LSP owns it | `client.describe(sym)` |
+| `gr` | LSP owns it | `client.xref_references(sym)` |
+| `<C-k>` | LSP owns it | `client.autodoc()` |
+| `gR` | LSP owns it | `client.xref_calls(sym)` |
+
+All other Swank keymaps (`<Leader>ee`, `<Leader>id`, REPL, compile, trace, …)
+are unconditional — they have no LSP equivalents.
 
 ---
 
